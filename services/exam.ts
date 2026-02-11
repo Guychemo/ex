@@ -26,6 +26,8 @@ export interface Exam {
 
 export interface GenerateExamOptions {
   material: string;
+  sampleExam?: string;
+  additionalNotes?: string;
   numQuestions?: number;
   difficulty?: 'easy' | 'medium' | 'hard';
   questionTypes?: string[];
@@ -33,7 +35,7 @@ export interface GenerateExamOptions {
 }
 
 export async function generateExam(options: GenerateExamOptions): Promise<Omit<Exam, 'id' | 'userId' | 'createdAt' | 'sourceType'>> {
-  const { material, numQuestions = 10, difficulty = 'medium', questionTypes, language = 'he' } = options;
+  const { material, sampleExam, additionalNotes, numQuestions = 10, difficulty = 'medium', questionTypes, language = 'he' } = options;
 
   const languageInstruction = {
     he: 'Generate the exam in Hebrew.',
@@ -45,6 +47,14 @@ export async function generateExam(options: GenerateExamOptions): Promise<Omit<E
     ? `Include only these question types: ${questionTypes.join(', ')}`
     : 'Include a mix of question types';
 
+  const sampleExamSection = sampleExam
+    ? `\n\nSample exam for style reference (mimic the style, question types, and formatting of this exam):\n${sampleExam}`
+    : '';
+
+  const notesSection = additionalNotes
+    ? `\n\nAdditional instructions from the user:\n${additionalNotes}`
+    : '';
+
   const prompt = `${EXAM_GENERATION_PROMPT}
 
 Additional instructions:
@@ -52,6 +62,8 @@ Additional instructions:
 - Difficulty level: ${difficulty}
 - ${typesInstruction}
 - ${languageInstruction}
+${sampleExamSection}
+${notesSection}
 
 Study material:
 ${material}`;

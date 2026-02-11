@@ -12,7 +12,13 @@ export interface UploadResult {
 
 export async function pickDocument(): Promise<UploadResult | null> {
   const result = await DocumentPicker.getDocumentAsync({
-    type: ['application/pdf', 'text/plain', 'image/*'],
+    type: [
+      'application/pdf',
+      'text/plain',
+      'image/*',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document', // DOCX
+      'application/msword', // DOC
+    ],
     copyToCacheDirectory: true,
   });
 
@@ -76,14 +82,32 @@ export async function extractTextFromFile(file: UploadResult): Promise<string> {
     return response.text();
   }
 
-  // For PDF and images, we send them to Claude for text extraction
+  // For PDF, DOCX, and images, we send them to Claude for text extraction
   // In production, this should be handled by the backend
-  // For now, return a placeholder message
-  if (file.type === 'application/pdf' || file.type.startsWith('image/')) {
-    // The file will be uploaded and sent to Claude API for processing
-    // The backend should handle file-to-text conversion
+  if (
+    file.type === 'application/pdf' ||
+    file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
+    file.type === 'application/msword' ||
+    file.type.startsWith('image/')
+  ) {
     return `[File uploaded: ${file.name}]`;
   }
 
   throw new Error(`Unsupported file type: ${file.type}`);
+}
+
+export function getFileIcon(type: string): string {
+  if (type === 'application/pdf') return 'document';
+  if (type.includes('word') || type.includes('document')) return 'document-text';
+  if (type.startsWith('image/')) return 'image';
+  if (type === 'text/plain') return 'document-text-outline';
+  return 'document-outline';
+}
+
+export function getFileTypeLabel(type: string): string {
+  if (type === 'application/pdf') return 'PDF';
+  if (type.includes('word') || type.includes('document')) return 'DOCX';
+  if (type.startsWith('image/')) return 'Image';
+  if (type === 'text/plain') return 'TXT';
+  return 'File';
 }

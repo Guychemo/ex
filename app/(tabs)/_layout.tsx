@@ -37,7 +37,14 @@ export default function TabLayout() {
         name="upload"
         options={{
           title: t('upload.title'),
-          tabBarIcon: ({ color, size }) => <Ionicons name="cloud-upload" size={size} color={color} />,
+          tabBarIcon: ({ color, size }) => <Ionicons name="add-circle" size={size} color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="chat"
+        options={{
+          title: t('chat.title'),
+          tabBarIcon: ({ color, size }) => <Ionicons name="chatbubbles" size={size} color={color} />,
         }}
       />
       <Tabs.Screen

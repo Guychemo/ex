@@ -18,15 +18,17 @@ export default function HomeScreen() {
   const colors = Colors[colorScheme ?? 'light'];
 
   const [recentExams, setRecentExams] = useState<Exam[]>([]);
+  const [totalExams, setTotalExams] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
 
   const loadExams = async () => {
     if (!user) return;
     try {
       const exams = await getUserExams(user.uid);
+      setTotalExams(exams.length);
       setRecentExams(exams.slice(0, 5));
     } catch {
-      // Silently handle - exams will show as empty
+      // Silently handle
     }
   };
 
@@ -41,6 +43,14 @@ export default function HomeScreen() {
   };
 
   const displayName = user?.displayName || user?.email?.split('@')[0] || 'User';
+  const greeting = getGreeting();
+
+  function getGreeting(): string {
+    const hour = new Date().getHours();
+    if (hour < 12) return rtl ? 'bokerTov' : 'goodMorning';
+    if (hour < 17) return rtl ? 'tzohorayimTovim' : 'goodAfternoon';
+    return rtl ? 'erevTov' : 'goodEvening';
+  }
 
   return (
     <ScrollView
@@ -48,45 +58,88 @@ export default function HomeScreen() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.primary} />}
     >
       <View style={styles.content}>
-        <Text style={[styles.welcome, { color: colors.text, textAlign: rtl ? 'right' : 'left' }]}>
-          {t('home.welcome', { name: displayName })}
-        </Text>
+        {/* Personal Greeting */}
+        <View style={[styles.greetingSection, rtl && { alignItems: 'flex-end' }]}>
+          <Text style={[styles.welcome, { color: colors.text, textAlign: rtl ? 'right' : 'left' }]}>
+            {t('home.welcome', { name: displayName })}
+          </Text>
+          <Text style={[styles.subtitle, { color: colors.textSecondary, textAlign: rtl ? 'right' : 'left' }]}>
+            {t('home.subtitle')}
+          </Text>
+        </View>
 
-        {/* Quick Actions */}
-        <View style={[styles.quickActions, rtl && { flexDirection: 'row-reverse' }]}>
+        {/* Create New Exam — Primary CTA */}
+        <TouchableOpacity
+          style={styles.createExamButton}
+          onPress={() => router.push('/(tabs)/upload')}
+          activeOpacity={0.85}
+        >
+          <View style={styles.createExamGradient}>
+            <View style={[styles.createExamContent, rtl && { flexDirection: 'row-reverse' }]}>
+              <View style={styles.createExamIconCircle}>
+                <Ionicons name="add" size={32} color={Colors.primary} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.createExamTitle, { textAlign: rtl ? 'right' : 'left' }]}>
+                  {t('home.createNewExam')}
+                </Text>
+                <Text style={[styles.createExamDesc, { textAlign: rtl ? 'right' : 'left' }]}>
+                  {t('home.createNewExamDesc')}
+                </Text>
+              </View>
+              <Ionicons name={rtl ? 'chevron-back' : 'chevron-forward'} size={24} color="rgba(255,255,255,0.8)" />
+            </View>
+          </View>
+        </TouchableOpacity>
+
+        {/* Quick Access Tiles */}
+        <View style={[styles.quickTiles, rtl && { flexDirection: 'row-reverse' }]}>
           <TouchableOpacity
-            style={[styles.actionCard, { backgroundColor: Colors.primary }]}
-            onPress={() => router.push('/(tabs)/upload')}
-          >
-            <Ionicons name="cloud-upload" size={32} color="#fff" />
-            <Text style={styles.actionText}>{t('home.uploadMaterial')}</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.actionCard, { backgroundColor: Colors.accent }]}
+            style={[styles.tile, { backgroundColor: colors.surface, borderColor: colors.border }]}
             onPress={() => router.push('/(tabs)/exams')}
           >
-            <Ionicons name="document-text" size={32} color="#fff" />
-            <Text style={styles.actionText}>{t('exams.title')}</Text>
+            <View style={[styles.tileIconBg, { backgroundColor: Colors.primary + '15' }]}>
+              <Ionicons name="document-text" size={24} color={Colors.primary} />
+            </View>
+            <Text style={[styles.tileNumber, { color: Colors.primary }]}>{totalExams}</Text>
+            <Text style={[styles.tileLabel, { color: colors.textSecondary }]}>{t('home.totalExams')}</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.tile, { backgroundColor: colors.surface, borderColor: colors.border }]}
+            onPress={() => router.push('/(tabs)/chat')}
+          >
+            <View style={[styles.tileIconBg, { backgroundColor: '#8B5CF6' + '15' }]}>
+              <Ionicons name="chatbubbles" size={24} color="#8B5CF6" />
+            </View>
+            <Text style={[styles.tileChatTitle, { color: colors.text }]}>{t('home.aiChat')}</Text>
+            <Text style={[styles.tileLabel, { color: colors.textSecondary }]}>{t('home.aiChatDesc')}</Text>
           </TouchableOpacity>
         </View>
 
-        {/* Stats Card */}
-        <View style={[styles.statsCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <View style={styles.statItem}>
-            <Text style={[styles.statNumber, { color: Colors.primary }]}>{recentExams.length}</Text>
-            <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{t('home.totalExams')}</Text>
-          </View>
+        {/* Recent Exams History */}
+        <View style={[styles.sectionHeader, rtl && { flexDirection: 'row-reverse' }]}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>
+            {t('home.recentExams')}
+          </Text>
+          {recentExams.length > 0 && (
+            <TouchableOpacity onPress={() => router.push('/(tabs)/exams')}>
+              <Text style={[styles.viewAll, { color: Colors.primary }]}>{t('home.viewAll')}</Text>
+            </TouchableOpacity>
+          )}
         </View>
-
-        {/* Recent Exams */}
-        <Text style={[styles.sectionTitle, { color: colors.text, textAlign: rtl ? 'right' : 'left' }]}>
-          {t('home.recentExams')}
-        </Text>
 
         {recentExams.length === 0 ? (
           <View style={[styles.emptyState, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <Ionicons name="school-outline" size={48} color={colors.textSecondary} />
             <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{t('home.noExams')}</Text>
+            <TouchableOpacity
+              style={[styles.emptyButton, { backgroundColor: Colors.primary }]}
+              onPress={() => router.push('/(tabs)/upload')}
+            >
+              <Ionicons name="add-circle-outline" size={18} color="#fff" />
+              <Text style={styles.emptyButtonText}>{t('home.createNewExam')}</Text>
+            </TouchableOpacity>
           </View>
         ) : (
           recentExams.map((exam) => (
@@ -94,20 +147,29 @@ export default function HomeScreen() {
               key={exam.id}
               style={[styles.examCard, { backgroundColor: colors.surface, borderColor: colors.border }]}
               onPress={() => router.push(`/(tabs)/exams?id=${exam.id}`)}
+              activeOpacity={0.7}
             >
               <View style={[styles.examCardContent, rtl && { flexDirection: 'row-reverse' }]}>
                 <View style={styles.examIcon}>
-                  <Ionicons name="document-text" size={24} color={Colors.primary} />
+                  <Ionicons name="document-text" size={22} color={Colors.primary} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.examTitle, { color: colors.text, textAlign: rtl ? 'right' : 'left' }]}>
+                  <Text style={[styles.examTitle, { color: colors.text, textAlign: rtl ? 'right' : 'left' }]} numberOfLines={1}>
                     {exam.title}
                   </Text>
-                  <Text style={[styles.examMeta, { color: colors.textSecondary, textAlign: rtl ? 'right' : 'left' }]}>
-                    {t('exams.questions', { count: exam.questions.length })} | {t('exams.points', { count: exam.totalPoints })}
-                  </Text>
+                  <View style={[styles.examMetaRow, rtl && { flexDirection: 'row-reverse' }]}>
+                    <View style={[styles.examMetaChip, { backgroundColor: Colors.primary + '12' }]}>
+                      <Ionicons name="help-circle-outline" size={12} color={Colors.primary} />
+                      <Text style={[styles.examMetaChipText, { color: Colors.primary }]}>
+                        {t('home.questionsCount', { count: exam.questions.length })}
+                      </Text>
+                    </View>
+                    <Text style={[styles.examDate, { color: colors.textSecondary }]}>
+                      {t('home.createdAt', { date: new Date(exam.createdAt).toLocaleDateString() })}
+                    </Text>
+                  </View>
                 </View>
-                <Ionicons name={rtl ? 'chevron-back' : 'chevron-forward'} size={20} color={colors.textSecondary} />
+                <Ionicons name={rtl ? 'chevron-back' : 'chevron-forward'} size={18} color={colors.textSecondary} />
               </View>
             </TouchableOpacity>
           ))
@@ -123,58 +185,103 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: 20,
+    paddingBottom: 32,
+  },
+  greetingSection: {
+    marginBottom: 20,
   },
   welcome: {
-    fontSize: 24,
-    fontWeight: '700',
-    marginBottom: 20,
+    fontSize: 26,
+    fontWeight: '800',
+    marginBottom: 4,
   },
-  quickActions: {
-    flexDirection: 'row',
-    gap: 12,
-    marginBottom: 20,
+  subtitle: {
+    fontSize: 15,
   },
-  actionCard: {
-    flex: 1,
+  createExamButton: {
+    marginBottom: 20,
+    borderRadius: 18,
+    overflow: 'hidden',
+    elevation: 4,
+    shadowColor: Colors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+  },
+  createExamGradient: {
+    backgroundColor: Colors.primary,
+    borderRadius: 18,
     padding: 20,
-    borderRadius: 16,
+  },
+  createExamContent: {
+    flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
+    gap: 14,
   },
-  actionText: {
-    color: '#fff',
-    fontSize: 14,
-    fontWeight: '600',
-    textAlign: 'center',
-  },
-  statsCard: {
-    borderRadius: 16,
-    padding: 20,
-    borderWidth: 1,
-    marginBottom: 24,
-    flexDirection: 'row',
+  createExamIconCircle: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: 'rgba(255,255,255,0.95)',
+    alignItems: 'center',
     justifyContent: 'center',
   },
-  statItem: {
-    alignItems: 'center',
+  createExamTitle: {
+    color: '#fff',
+    fontSize: 18,
+    fontWeight: '700',
+    marginBottom: 3,
   },
-  statNumber: {
-    fontSize: 32,
+  createExamDesc: {
+    color: 'rgba(255,255,255,0.8)',
+    fontSize: 13,
+  },
+  quickTiles: {
+    flexDirection: 'row',
+    gap: 12,
+    marginBottom: 24,
+  },
+  tile: {
+    flex: 1,
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 1,
+    alignItems: 'center',
+    gap: 6,
+  },
+  tileIconBg: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+  },
+  tileNumber: {
+    fontSize: 28,
     fontWeight: '800',
   },
-  statLabel: {
-    fontSize: 14,
-    marginTop: 4,
+  tileChatTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  tileLabel: {
+    fontSize: 12,
+    textAlign: 'center',
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
   },
   sectionTitle: {
     fontSize: 18,
     fontWeight: '700',
-    marginBottom: 12,
+  },
+  viewAll: {
+    fontSize: 14,
+    fontWeight: '600',
   },
   emptyState: {
     borderRadius: 16,
@@ -186,10 +293,25 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: 14,
     textAlign: 'center',
+    lineHeight: 20,
+  },
+  emptyButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 10,
+    marginTop: 4,
+  },
+  emptyButtonText: {
+    color: '#fff',
+    fontSize: 14,
+    fontWeight: '600',
   },
   examCard: {
-    borderRadius: 12,
-    padding: 16,
+    borderRadius: 14,
+    padding: 14,
     borderWidth: 1,
     marginBottom: 10,
   },
@@ -199,19 +321,36 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   examIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 10,
-    backgroundColor: Colors.primary + '15',
+    width: 42,
+    height: 42,
+    borderRadius: 11,
+    backgroundColor: Colors.primary + '12',
     alignItems: 'center',
     justifyContent: 'center',
   },
   examTitle: {
-    fontSize: 16,
+    fontSize: 15,
+    fontWeight: '600',
+    marginBottom: 4,
+  },
+  examMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  examMetaChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  examMetaChipText: {
+    fontSize: 11,
     fontWeight: '600',
   },
-  examMeta: {
-    fontSize: 12,
-    marginTop: 2,
+  examDate: {
+    fontSize: 11,
   },
 });
